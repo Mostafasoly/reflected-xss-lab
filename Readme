@@ -1,0 +1,67 @@
+# Reflected XSS into HTML Context with Nothing Encoded
+
+**Platform:** PortSwigger Web Security Academy
+**Level:** Apprentice
+**Vulnerability:** Reflected Cross-Site Scripting (XSS)
+**Status:** Solved
+
+## Objective
+Exploit the blog's search function to call the JavaScript `alert` function.
+
+## Walkthrough
+
+### 1. Test for HTML injection
+I entered a harmless HTML tag in the search box:
+
+```html
+<h4>hello</h4>
+```
+
+![HTML test payload](screenshots/01-html-payload.png)
+
+### 2. Inspect the response
+"hello" appeared as a heading, not as plain text. I right-clicked it and chose **Inspect**.
+
+![Rendered output](screenshots/02-rendered-output.png)
+
+### 3. Confirm in the DOM
+The `<h4>` tag was part of the page as a real element. My input was reflected without encoding.
+
+![DOM inspection](screenshots/03-dom-inspection.png)
+
+### 4. Execute JavaScript
+
+```html
+<script>alert(12345)</script>
+```
+
+![Script payload](screenshots/04-script-payload.png)
+
+The browser ran the script and showed the alert, which solved the lab.
+
+![Alert popup](screenshots/05-alert.png)
+
+## Root Cause
+The `search` parameter is inserted into the HTML response without output encoding, so the browser treats user input as code.
+
+## Impact
+On a real application, an attacker could send a victim a crafted link and:
+- perform actions as that user
+- read data visible to that user
+- steal session cookies not protected by `HttpOnly`
+- show fake login forms
+
+## Remediation
+- Encode user input on output, according to its context (`<` becomes `&lt;`)
+- Use a templating engine with auto-escaping
+- Validate input against what is expected
+- Add a Content Security Policy as a second layer of defense
+- Set `HttpOnly` on session cookies
+
+## What I Learned
+- Test with harmless HTML before trying a script
+- DevTools shows how the browser actually interprets input
+- Output encoding is the core defense against this flaw
+
+---
+*Performed in an intentionally vulnerable lab built for training. Only test systems you are authorized to test.*
